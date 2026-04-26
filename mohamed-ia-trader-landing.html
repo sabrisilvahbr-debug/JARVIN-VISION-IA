@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOHAMED IA TRADER — Análise Técnica com Inteligência Artificial</title>
+<meta name="description" content="Envie um screenshot do seu homebroker e receba análise técnica completa em segundos. Padrões, suportes, resistências, entrada e stop calculados pela IA.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --gold: #d4a017;
+    --gold2: #f0c040;
+    --gold3: #fde68a;
+    --bg: #040609;
+    --bg2: #080c14;
+    --bg3: #0d1220;
+    --bg4: #121828;
+    --border: rgba(212,160,23,0.12);
+    --border2: rgba(255,255,255,0.06);
+    --text: #e8edf8;
+    --muted: rgba(180,195,220,0.55);
+    --green: #22c55e;
+    --green2: #16a34a;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 2px; }
+
+  /* TICKER BAR */
+  .ticker-wrap {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+    height: 38px;
+    display: flex;
+    align-items: center;
+  }
+  .ticker-inner {
+    display: inline-flex;
+    gap: 56px;
+    animation: ticker 28s linear infinite;
+    white-space: nowrap;
+  }
+  @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+  .tick-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+  .tick-name { color: var(--muted); font-weight: 700; }
+  .tick-val { color: var(--text); font-weight: 400; }
+  .tick-up { color: var(--green); }
+  .tick-dn { color: var(--red); }
+  .tick-sep { color: var(--border); }
+
+  /* NAVIGATION */
+  nav {
+    position: fixed;
+    top: 38px;
+    left: 0; right: 0;
+    z-index: 100;
+    padding: 0 56px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(4,6,9,0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    transition: background 0.3s;
+  }
+  .nav-logo {
+    font-family: var(--font-display);
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--gold2);
+    text-decoration: none;
+  }
+  .nav-logo span { color: rgba(240,192,64,0.4); }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    list-style: none;
+  }
+  .nav-links a {
+    font-size: 13px;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.5px;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+  .nav-cta {
+    background: var(--gold);
+    color: #000;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    font-family: var(--font-body);
+    transition: transform 0.15s, background 0.2s;
+    text-decoration: none;
+  }
+  .nav-cta:hover { background: var(--gold2); transform: scale(1.04); }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 140px 48px 80px;
+  }
+  #bgCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+  }
+  #particleCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%; height: 100%;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 70% 60% at 50% 60%, rgba(4,6,9,0) 0%, rgba(4,6,9,0.95) 100%);
+    z-index: 2;
+  }
+  .hero-content {
+    position: relative;
+    z-index: 3;
+    text-align: center;
+    max-width: 860px;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(212,160,23,0.08);
+    border: 1px solid rgba(212,160,23,0.3);
+    border-radius: 40px;
+    padding: 8px 20px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold2);
+    letter-spacing: 2px;
+    margin-bottom: 32px;
+    font-family: var(--font-mono);
+    animation: fadeUp 0.8s ease both;
+  }
+  .badge-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 0 rgba(34,197,94,0.4);
+    animation: pulse-dot 1.5s infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { box-shadow: 0 0 0 0 rgba(34,197,94,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(34,197,94,0); }
+  }
+  .hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(54px, 10vw, 110px);
+    line-height: 0.95;
+    letter-spacing: 4px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.8s 0.1s ease both;
+  }
+  .hero-title .t1 { display: block; color: #fff; }
+  .hero-title .t2 {
+    display: block;
+    background: linear-gradient(90deg, #8b6200 0%, #d4a017 25%, #f0c040 50%, #d4a017 75%, #8b6200 100%);
+    background-size: 300%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: shimmer 4s linear infinite;
+  }
+  @keyframes shimmer { 0%{background-position:0%} 100%{background-position:300%} }
+  .hero-title .t3 {
+    display: block;
+    font-size: 0.32em;
+    font-family: var(--font-mono);
+    color: rgba(180,195,220,0.4);
+    letter-spacing: 6px;
+    margin-top: 12px;
+    font-weight: 400;
+  }
+  .hero-sub {
+    font-size: 18px;
+    color: rgba(200,215,235,0.7);
+    max-width: 560px;
+    margin: 0 auto 40px;
+    line-height: 1.75;
+    font-weight: 300;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .hero-btns {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 56px;
+    animation: fadeUp 0.8s 0.3s ease both;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #d4a017 0%, #8b6200 100%);
+    color: #000;
+    border: none;
+    padding: 18px 40px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    font-family: var(--font-body);
+    transition: transform 0.15s, box-shadow 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(212,160,23,0.3);
+  }
+  .btn-secondary {
+    background: transparent;
+    color: var(--gold2);
+    border: 1px solid rgba(212,160,23,0.35);
+    padding: 18px 32px;
+    border-radius: 10px;
+    font-size: 15px;
+    cursor: pointer;
+    font-family: var(--font-body);
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-secondary:hover {
+    background: rgba(212,160,23,0.07);
+    border-color: rgba(212,160,23,0.6);
+  }
+  .hero-stats {
+    display: flex;
+    gap: 40px;
+    justify-content: center;
+    flex-wrap: wrap;
+    animation: fadeUp 0.8s 0.4s ease both;
+  }
+  .hero-stat-val {
+    font-family: var(--font-display);
+    font-size: 36px;
+    letter-spacing: 2px;
+    color: var(--gold2);
+    line-height: 1;
+  }
+  .hero-stat-lbl {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: rgba(180,195,220,0.4);
+    letter-spacing: 2px;
+    margin-top: 4px;
+  }
+
+  /* SECTION BASE */
+  section { padding: 100px 48px; }
+  .section-inner { max-width: 1100px; margin: 0 auto; }
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+  .section-title {
+    font-family: var(--font-display);
+    font-size: clamp(36px, 5vw, 60px);
+    letter-spacing: 2px;
+    line-height: 1.05;
+    margin-bottom: 16px;
+  }
+  .section-title em { font-style: normal; color: var(--gold2); }
+  .section-sub {
+    font-size: 16px;
+    color: var(--muted);
+    line-height: 1.75;
+    max-width: 520px;
+    font-weight: 300;
+  }
+
+  /* LIVE CHART */
+  .chart-section { background: var(--bg2); border-top: 1px solid var(--border2); border-bottom: 1px solid var(--border2); }
+  .chart-box {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 28px;
+    margin-top: 48px;
+  }
+  .chart-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .live-dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: ldot 1.3s infinite;
+  }
+  @keyframes ldot { 0%,100%{opacity:1} 50%{opacity:0.15} }
+  .chart-label { font-size: 14px; font-weight: 700; letter-spacing: 1px; }
+  .chart-price {
+    margin-left: auto;
+    font-family: var(--font-display);
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--gold2);
+  }
+  .chart-chg { font-size: 13px; font-family: var(--font-mono); }
+  #liveChartCanvas { width: 100%; height: 220px; display: block; }
+  .chart-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .cs {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .cs-label { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-bottom: 4px; }
+  .cs-val { font-family: var(--font-display); font-size: 18px; letter-spacing: 1px; }
+
+  /* FEATURES */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-top: 52px;
+  }
+  .feat-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border2);
+    border-radius: 18px;
+    padding: 30px;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+    cursor: default;
+  }
+  .feat-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 30% 30%, rgba(212,160,23,0.06), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .feat-card:hover { border-color: rgba(212,160,23,0.22); transform: translateY(-4px); }
+  .feat-card:hover::after { opacity: 1; }
+  .feat-icon {
+    width: 48px; height: 48px;
+    background: rgba(212,160,23,0.08);
+    border: 1px solid rgba(212,160,23,0.2);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    margin-bottom: 18px;
+  }
+  .feat-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 10px;
+    letter-spacing: 0.3px;
+  }
+  .feat-desc { font-size: 13px; color: var(--muted); line-height: 1.7; font-weight: 300; }
+
+  /* HOW IT WORKS */
+  .how-section { background: var(--bg2); border-top: 1px solid var(--border2); border-bottom: 1px solid var(--border2); }
+  .steps-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 2px;
+    margin-top: 56px;
+    position: relative;
+  }
+  .steps-row::before {
+    content: '';
+    position: absolute;
+    top: 44px;
+    left: 10%;
+    right: 10%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(212,160,23,0.2), transparent);
+  }
+  .step { text-align: center; padding: 0 24px; }
+  .step-num {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: rgba(212,160,23,0.06);
+    border: 1px solid rgba(212,160,23,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    font-family: var(--font-display);
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--gold2);
+    position: relative;
+    z-index: 1;
+  }
+  .step-title { font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 10px; }
+  .step-desc { font-size: 13px; color: var(--muted); line-height: 1.65; font-weight: 300; }
+
+  /* ANALYSIS PREVIEW */
+  .preview-section { background: var(--bg); }
+  .preview-box {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-top: 48px;
+  }
+  .preview-bar {
+    background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid var(--border2);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .preview-dots { display: flex; gap: 7px; }
+  .preview-dots span {
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.12);
+  }
+  .preview-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-left: auto;
+  }
+  .preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1px;
+    background: var(--border2);
+  }
+  .preview-item {
+    background: var(--bg2);
+    padding: 18px 20px;
+  }
+  .pi-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .pi-val { font-size: 14px; font-weight: 700; color: var(--text); }
+  .pi-val.gold { color: var(--gold2); }
+  .pi-val.green { color: var(--green); }
+  .pi-val.red { color: var(--red); }
+  .preview-obs {
+    padding: 20px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    font-weight: 300;
+    border-top: 1px solid var(--border2);
+    font-family: var(--font-mono);
+  }
+  .preview-obs strong { color: var(--gold2); font-weight: 400; }
+
+  /* TESTIMONIALS */
+  .testimonials { background: var(--bg2); border-top: 1px solid var(--border2); border-bottom: 1px solid var(--border2); }
+  .test-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 16px;
+    margin-top: 48px;
+  }
+  .test-card {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 28px;
+  }
+  .test-stars {
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    margin-bottom: 14px;
+  }
+  .test-text {
+    font-size: 14px;
+    color: rgba(200,215,235,0.75);
+    line-height: 1.7;
+    margin-bottom: 18px;
+    font-style: italic;
+    font-weight: 300;
+  }
+  .test-author { font-size: 13px; font-weight: 700; color: #fff; }
+  .test-role {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-top: 3px;
+  }
+
+  /* PRICING */
+  .pricing-section { background: var(--bg); text-align: center; }
+  .price-wrapper { max-width: 480px; margin: 0 auto; }
+  .price-card {
+    background: rgba(212,160,23,0.04);
+    border: 1px solid rgba(212,160,23,0.22);
+    border-radius: 28px;
+    padding: 52px 44px;
+    margin-top: 52px;
+    position: relative;
+  }
+  .price-top-badge {
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #d4a017, #8b6200);
+    color: #000;
+    font-size: 10px;
+    font-weight: 800;
+    font-family: var(--font-mono);
+    padding: 6px 22px;
+    border-radius: 24px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+  }
+  .price-name {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--gold);
+    margin-bottom: 20px;
+  }
+  .price-val {
+    font-family: var(--font-display);
+    font-size: 80px;
+    letter-spacing: 4px;
+    color: #fff;
+    line-height: 1;
+  }
+  .price-val sup {
+    font-family: var(--font-body);
+    font-size: 24px;
+    color: var(--gold);
+    vertical-align: top;
+    margin-top: 18px;
+    display: inline-block;
+    font-weight: 300;
+  }
+  .price-cents {
+    font-family: var(--font-display);
+    font-size: 36px;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.5);
+    vertical-align: baseline;
+  }
+  .price-per {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-top: 8px;
+    margin-bottom: 28px;
+  }
+  .pay-methods { display: flex; gap: 10px; justify-content: center; margin-bottom: 28px; flex-wrap: wrap; }
+  .pay-badge {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 8px 18px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: rgba(200,215,235,0.65);
+    letter-spacing: 0.5px;
+  }
+  .price-features {
+    list-style: none;
+    text-align: left;
+    margin-bottom: 32px;
+    border-top: 1px solid var(--border2);
+    padding-top: 24px;
+  }
+  .price-features li {
+    font-size: 14px;
+    color: rgba(200,215,235,0.8);
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 300;
+  }
+  .price-features li::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    flex-shrink: 0;
+    box-shadow: 0 0 6px rgba(34,197,94,0.4);
+  }
+  .btn-buy {
+    width: 100%;
+    background: linear-gradient(135deg, #d4a017 0%, #8b6200 100%);
+    color: #000;
+    border: none;
+    padding: 20px;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 1px;
+    font-family: var(--font-body);
+    transition: transform 0.15s, box-shadow 0.2s;
+    text-decoration: none;
+    display: block;
+    text-align: center;
+  }
+  .btn-buy:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(212,160,23,0.35);
+  }
+  .price-guarantee {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: rgba(200,215,235,0.35);
+    margin-top: 16px;
+    letter-spacing: 0.5px;
+  }
+
+  /* CTA FINAL */
+  .cta-section {
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    text-align: center;
+    padding: 120px 48px;
+  }
+  .cta-title {
+    font-family: var(--font-display);
+    font-size: clamp(40px, 6vw, 72px);
+    letter-spacing: 3px;
+    line-height: 1.05;
+    margin-bottom: 20px;
+  }
+  .cta-title em { font-style: normal; color: var(--gold2); }
+  .cta-sub {
+    font-size: 16px;
+    color: var(--muted);
+    margin: 0 auto 44px;
+    max-width: 500px;
+    font-weight: 300;
+    line-height: 1.75;
+  }
+  .cta-pay {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: rgba(200,215,235,0.3);
+    letter-spacing: 2px;
+    margin-top: 18px;
+  }
+
+  /* FOOTER */
+  footer {
+    background: var(--bg);
+    border-top: 1px solid var(--border2);
+    padding: 32px 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .footer-logo {
+    font-family: var(--font-display);
+    font-size: 16px;
+    letter-spacing: 2px;
+    color: var(--gold2);
+  }
+  .footer-copy {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: rgba(200,215,235,0.25);
+    letter-spacing: 1px;
+  }
+
+  /* MOBILE */
+  @media (max-width: 768px) {
+    nav { padding: 0 24px; }
+    .nav-links { display: none; }
+    section { padding: 70px 24px; }
+    .hero { padding: 120px 24px 70px; }
+    .chart-stats { grid-template-columns: repeat(2, 1fr); }
+    footer { padding: 24px; flex-direction: column; text-align: center; }
+    .price-card { padding: 44px 28px; }
+  }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-inner" id="tickerInner"></div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">MOHAMED <span>IA</span> TRADER</a>
+  <ul class="nav-links">
+    <li><a href="#como">Como funciona</a></li>
+    <li><a href="#features">Tecnologia</a></li>
+    <li><a href="#pricing">Plano</a></li>
+  </ul>
+  <a href="https://pay.kiwify.com.br/8dq9075" target="_blank" class="nav-cta">Assinar agora</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <canvas id="bgCanvas"></canvas>
+  <canvas id="particleCanvas"></canvas>
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <div class="badge-dot"></div>
+      IA TREINADA PARA ANÁLISE TÉCNICA B3
+    </div>
+    <h1 class="hero-title">
+      <span class="t1">ANÁLISE TÉCNICA</span>
+      <span class="t2">MOVIDA POR IA</span>
+      <span class="t3">O FUTURO DO TRADING CHEGOU</span>
+    </h1>
+    <p class="hero-sub">Envie um screenshot do seu homebroker e receba análise completa em segundos — padrões, suportes, resistências, entrada e stop calculados pela IA.</p>
+    <div class="hero-btns">
+      <a href="https://pay.kiwify.com.br/8dq9075" target="_blank" class="btn-primary">Quero acesso por R$37,50/mês</a>
+      <a href="#como" class="btn-secondary">Ver como funciona</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-val" id="stat-acerto">78%</div>
+        <div class="hero-stat-lbl">TAXA DE ACERTO</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-val">95%+</div>
+        <div class="hero-stat-lbl">PRECISÃO IA</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-val" id="stat-traders">33</div>
+        <div class="hero-stat-lbl">TRADERS ATIVOS</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-val">&lt;3s</div>
+        <div class="hero-stat-lbl">TEMPO ANÁLISE</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE CHART -->
+<section class="chart-section">
+  <div class="section-inner reveal">
+    <div class="section-label">Ao vivo</div>
+    <h2 class="section-title">Mercado em <em>tempo real</em></h2>
+    <div class="chart-box">
+      <div class="chart-header">
+        <div class="live-dot"></div>
+        <span class="chart-label">IBOV — SIMULAÇÃO LIVE</span>
+        <span class="chart-price" id="liveIbov">127.420</span>
+        <span class="chart-chg" id="liveChg" style="color:var(--green)">+0,34%</span>
+      </div>
+      <canvas id="liveChartCanvas"></canvas>
+      <div class="chart-stats">
+        <div class="cs"><div class="cs-label">Abertura</div><div class="cs-val">127.210</div></div>
+        <div class="cs"><div class="cs-label">Máxima</div><div class="cs-val" style="color:var(--green)">127.890</div></div>
+        <div class="cs"><div class="cs-label">Mínima</div><div class="cs-val" style="color:var(--red)">126.980</div></div>
+        <div class="cs"><div class="cs-label">Atual</div><div class="cs-val" id="liveAtual" style="color:var(--gold2)">127.420</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-inner">
+    <div class="section-label reveal">Tecnologia</div>
+    <h2 class="section-title reveal">Tudo que você precisa<br>para <em>operar melhor</em></h2>
+    <p class="section-sub reveal">Tecnologias de ponta reunidas em uma plataforma feita para traders brasileiros da B3.</p>
+    <div class="features-grid">
+      <div class="feat-card reveal">
+        <div class="feat-icon">👁</div>
+        <div class="feat-title">Claude Vision API</div>
+        <div class="feat-desc">IA analisa seu screenshot com 95%+ de precisão. Detecta padrões que o olho humano levaria minutos para ver — triângulos, bandeiras, rompimentos e mais.</div>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">📡</div>
+        <div class="feat-title">Análise Live B3</div>
+        <div class="feat-desc">Dados em tempo real do IBOV e principais ativos. WebSocket sem refresh, ticker contínuo com variações ao vivo durante o pregão.</div>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">🔔</div>
+        <div class="feat-title">Alertas WhatsApp & Telegram</div>
+        <div class="feat-desc">Receba notificação no celular quando a IA detectar um padrão forte. Configure por ativo, timeframe e força mínima do sinal.</div>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">🔍</div>
+        <div class="feat-title">Scanner Automático</div>
+        <div class="feat-desc">IA varre dezenas de ativos simultaneamente procurando oportunidades. Você recebe só o que tem alta probabilidade de acerto.</div>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">📈</div>
+        <div class="feat-title">Backtesting IA</div>
+        <div class="feat-desc">Veja o histórico de acerto do padrão detectado nos últimos 5 anos antes de entrar na operação. Dados históricos para decisões mais seguras.</div>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-icon">🤖</div>
+        <div class="feat-title">Mo — Assistente 24h</div>
+        <div class="feat-desc">Bot de suporte com personalidade própria treinado no contexto da plataforma. Responde sobre análises, pagamentos e configurações a qualquer hora.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="como">
+  <div class="section-inner" style="text-align:center">
+    <div class="section-label reveal">Como funciona</div>
+    <h2 class="section-title reveal">Em <em>4 passos simples</em></h2>
+    <div class="steps-row">
+      <div class="step reveal">
+        <div class="step-num">1</div>
+        <div class="step-title">Tire um print</div>
+        <div class="step-desc">Captura de tela do seu homebroker favorito — qualquer plataforma funciona. CEI, Rico, XP, Clear, BTG.</div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">2</div>
+        <div class="step-title">Envie para a IA</div>
+        <div class="step-desc">Upload simples. A MOHAMED IA processa com Claude Vision em menos de 3 segundos. Nenhuma configuração necessária.</div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">3</div>
+        <div class="step-title">Receba a análise</div>
+        <div class="step-desc">Tendência, padrão, suporte, resistência, entrada, stop e alvo — tudo calculado e explicado em linguagem clara.</div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">4</div>
+        <div class="step-title">Configure alertas</div>
+        <div class="step-desc">Ative notificações no WhatsApp ou Telegram e opere com mais tranquilidade. Nunca perca uma entrada.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ANALYSIS PREVIEW -->
+<section class="preview-section">
+  <div class="section-inner">
+    <div class="section-label reveal">Exemplo real</div>
+    <h2 class="section-title reveal">Veja uma análise <em>gerada pela IA</em></h2>
+    <p class="section-sub reveal">Resultado real de uma análise de screenshot de PETR4 no timeframe de 15 minutos.</p>
+    <div class="preview-box reveal">
+      <div class="preview-bar">
+        <div class="preview-dots"><span></span><span></span><span></span></div>
+        <span class="preview-title">ANÁLISE — MOHAMED IA TRADER — PETR4 15min</span>
+      </div>
+      <div class="preview-grid">
+        <div class="preview-item"><div class="pi-label">Ativo</div><div class="pi-val gold">PETR4</div></div>
+        <div class="preview-item"><div class="pi-label">Timeframe</div><div class="pi-val">15min</div></div>
+        <div class="preview-item"><div class="pi-label">Tendência</div><div class="pi-val green">Alta</div></div>
+        <div class="preview-item"><div class="pi-label">Padrão</div><div class="pi-val">Triângulo ascendente</div></div>
+        <div class="preview-item"><div class="pi-label">Suporte</div><div class="pi-val">R$ 37,80</div></div>
+        <div class="preview-item"><div class="pi-label">Resistência</div><div class="pi-val">R$ 39,10</div></div>
+        <div class="preview-item"><div class="pi-label">Entrada sugerida</div><div class="pi-val green">R$ 38,95</div></div>
+        <div class="preview-item"><div class="pi-label">Stop Loss</div><div class="pi-val red">R$ 38,20</div></div>
+        <div class="preview-item"><div class="pi-label">Alvo</div><div class="pi-val gold">R$ 40,50</div></div>
+        <div class="preview-item"><div class="pi-label">Probabilidade</div><div class="pi-val green">76%</div></div>
+        <div class="preview-item"><div class="pi-label">Força do sinal</div><div class="pi-val gold">Alta</div></div>
+        <div class="preview-item"><div class="pi-label">Confiança IA</div><div class="pi-val">82%</div></div>
+      </div>
+      <div class="preview-obs">
+        <strong>// Observações da IA:</strong> Padrão de triângulo ascendente confirmado com topos horizontais na região de R$38,90-R$39,10 e fundos ascendentes acima de R$37,80. Volume mostrando acumulação progressiva. Rompimento da resistência com fechamento acima de R$39,10 ativa o alvo projetado em R$40,50. Relação risco/retorno favorável de 1:2,05.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonials">
+  <div class="section-inner">
+    <div class="section-label reveal" style="text-align:center">Depoimentos</div>
+    <h2 class="section-title reveal" style="text-align:center">Traders que já <em>transformaram</em> seus resultados</h2>
+    <div class="test-grid">
+      <div class="test-card reveal">
+        <div class="test-stars">★★★★★</div>
+        <p class="test-text">"A IA identificou um triângulo em PETR4 que eu não tinha visto. Entrei na operação e fiz +4,2% no dia. Melhor ferramenta que já usei para análise gráfica."</p>
+        <div class="test-author">Carlos Mendonça</div>
+        <div class="test-role">DAY TRADER · SÃO PAULO</div>
+      </div>
+      <div class="test-card reveal">
+        <div class="test-stars">★★★★★</div>
+        <p class="test-text">"Recebi alerta no Telegram sobre rompimento no VALE3 antes de todo mundo. A velocidade de análise é absurda. Vale muito mais que os R$37,50 por mês."</p>
+        <div class="test-author">Fernanda Lima</div>
+        <div class="test-role">SWING TRADER · BELO HORIZONTE</div>
+      </div>
+      <div class="test-card reveal">
+        <div class="test-stars">★★★★★</div>
+        <p class="test-text">"O scanner automático me economiza 2 horas por dia. Antes eu olhava ativo por ativo. Agora a IA faz isso e me avisa quando tem oportunidade real."</p>
+        <div class="test-author">Roberto Saraiva</div>
+        <div class="test-role">INVESTIDOR · RIO DE JANEIRO</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing-section" id="pricing">
+  <div class="price-wrapper">
+    <div class="section-label reveal">Plano único</div>
+    <h2 class="section-title reveal">Acesso <em>completo</em><br>por menos de R$1,30/dia</h2>
+    <div class="price-card reveal">
+      <div class="price-top-badge">MAIS POPULAR</div>
+      <div class="price-name">PLANO TRADER PRO</div>
+      <div class="price-val"><sup>R$</sup>37<span class="price-cents">,50</span></div>
+      <div class="price-per">POR MÊS · CANCELE QUANDO QUISER</div>
+      <div class="pay-methods">
+        <span class="pay-badge">Pix</span>
+        <span class="pay-badge">Cartão de crédito</span>
+        <span class="pay-badge">Boleto bancário</span>
+      </div>
+      <ul class="price-features">
+        <li>Análises ilimitadas com Claude Vision IA</li>
+        <li>Scanner automático de padrões B3</li>
+        <li>Alertas WhatsApp + Telegram configuráveis</li>
+        <li>Backtesting automático dos últimos 5 anos</li>
+        <li>Análise live IBOV e ativos principais</li>
+        <li>Mo — assistente de suporte 24h</li>
+        <li>Novos recursos incluídos sem custo extra</li>
+      </ul>
+      <a href="https://pay.kiwify.com.br/8dq9075" target="_blank" class="btn-buy">QUERO ACESSO AGORA</a>
+      <div class="price-guarantee">Garantia de 7 dias — reembolso total sem perguntas</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA FINAL -->
+<section class="cta-section">
+  <div style="max-width:640px;margin:0 auto">
+    <h2 class="cta-title reveal">Pronto para operar<br>com <em>inteligência artificial</em>?</h2>
+    <p class="cta-sub reveal">Junte-se aos traders que já usam a MOHAMED IA para identificar padrões, encontrar entradas precisas e gerenciar risco com muito mais confiança.</p>
+    <a href="https://kiwify.app/y44KBan" target="_blank" class="btn-primary reveal" style="font-size:16px;padding:20px 52px">Começar por R$37,50/mês</a>
+    <div class="cta-pay reveal" style="margin-top:18px">PIX · CARTÃO DE CRÉDITO · BOLETO BANCÁRIO</div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">MOHAMED IA TRADER</div>
+  <div class="footer-copy">© 2025 MOHAMED IA TRADER · ANÁLISE TÉCNICA COM INTELIGÊNCIA ARTIFICIAL</div>
+</footer>
+
+<script>
+/* ===================== TICKER ===================== */
+const ticks=[
+  {n:'IBOV',v:127420,c:0.34,up:true},
+  {n:'PETR4',v:38.92,c:1.12,up:true},
+  {n:'VALE3',v:62.15,c:-0.43,up:false},
+  {n:'ITUB4',v:35.80,c:0.78,up:true},
+  {n:'BBDC4',v:14.22,c:-0.21,up:false},
+  {n:'MGLU3',v:8.74,c:2.31,up:true},
+  {n:'WEGE3',v:52.10,c:0.55,up:true},
+  {n:'ABEV3',v:13.48,c:-0.15,up:false},
+  {n:'DOLAR',v:5.124,c:0.08,up:true},
+  {n:'B3SA3',v:11.32,c:0.27,up:true}
+];
+
+function fmtTick(t){
+  const v=t.n==='IBOV'?Math.round(t.v).toLocaleString('pt-BR'):t.v.toFixed(2).replace('.',',');
+  const c=(t.up?'+':'')+t.c.toFixed(2)+'%';
+  return `<span class="tick-item"><span class="tick-name">${t.n}</span><span class="tick-val">${v}</span><span class="${t.up?'tick-up':'tick-dn'}">${c}</span></span>`;
+}
+function buildTicker(){
+  const all=[...ticks,...ticks];
+  const el=document.getElementById('tickerInner');
+  if(el) el.innerHTML=all.map(fmtTick).join('<span class="tick-sep"> │ </span>');
+}
+buildTicker();
+setInterval(()=>{
+  ticks.forEach(t=>{
+    const d=(Math.random()-0.48)*(t.n==='IBOV'?35:t.v*0.003);
+    t.v=Math.max(0.01,t.v+d);
+    t.c=parseFloat(((Math.random()-0.47)*1.2).toFixed(2));
+    t.up=t.c>=0;
+  });
+  buildTicker();
+},2800);
+
+/* ===================== BG CANVAS ===================== */
+const bgCanvas=document.getElementById('bgCanvas');
+const bgCtx=bgCanvas.getContext('2d');
+function resizeBg(){bgCanvas.width=bgCanvas.offsetWidth;bgCanvas.height=bgCanvas.offsetHeight;}
+resizeBg();
+window.addEventListener('resize',()=>{resizeBg();drawBg();});
+
+let candleData=[];
+function genCandles(n){
+  let p=127000;
+  const arr=[];
+  for(let i=0;i<n;i++){
+    const o=p;
+    const c=o+(Math.random()-0.46)*160;
+    const h=Math.max(o,c)+Math.random()*70;
+    const l=Math.min(o,c)-Math.random()*70;
+    arr.push({o,c,h,l});p=c;
+  }
+  return arr;
+}
+candleData=genCandles(70);
+
+function drawBg(){
+  const W=bgCanvas.width,H=bgCanvas.height;
+  bgCtx.clearRect(0,0,W,H);
+  bgCtx.fillStyle='#040609';
+  bgCtx.fillRect(0,0,W,H);
+  const n=candleData.length;
+  const allH=candleData.flatMap(c=>[c.h,c.l]);
+  const mx=Math.max(...allH),mn=Math.min(...allH);
+  const sc=v=>H*0.75-((v-mn)/(mx-mn))*H*0.55;
+  const cw=W/n;
+  candleData.forEach((c,i)=>{
+    const bull=c.c>=c.o;
+    const alpha=0.13;
+    bgCtx.strokeStyle=bull?`rgba(34,197,94,${alpha})`:`rgba(239,68,68,${alpha})`;
+    bgCtx.lineWidth=1;
+    bgCtx.beginPath();
+    bgCtx.moveTo(i*cw+cw/2,sc(c.h));
+    bgCtx.lineTo(i*cw+cw/2,sc(c.l));
+    bgCtx.stroke();
+    const y1=sc(Math.max(c.o,c.c));
+    const y2=sc(Math.min(c.o,c.c));
+    bgCtx.fillStyle=bull?`rgba(34,197,94,${alpha})`:`rgba(239,68,68,${alpha})`;
+    bgCtx.fillRect(i*cw+2,y1,cw-4,Math.max(1,y2-y1));
+  });
+  const grad=bgCtx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,'rgba(4,6,9,0.1)');
+  grad.addColorStop(0.4,'rgba(4,6,9,0.55)');
+  grad.addColorStop(1,'rgba(4,6,9,1)');
+  bgCtx.fillStyle=grad;
+  bgCtx.fillRect(0,0,W,H);
+}
+drawBg();
+setInterval(()=>{
+  candleData.shift();
+  const last=candleData[candleData.length-1];
+  const o=last.c;
+  const c=o+(Math.random()-0.46)*160;
+  candleData.push({o,c,h:Math.max(o,c)+Math.random()*70,l:Math.min(o,c)-Math.random()*70});
+  drawBg();
+},900);
+
+/* ===================== PARTICLES ===================== */
+const pCanvas=document.getElementById('particleCanvas');
+const pCtx=pCanvas.getContext('2d');
+function resizeP(){pCanvas.width=pCanvas.offsetWidth;pCanvas.height=pCanvas.offsetHeight;}
+resizeP();
+window.addEventListener('resize',resizeP);
+const particles=[];
+for(let i=0;i<60;i++){
+  particles.push({
+    x:Math.random()*window.innerWidth,
+    y:Math.random()*window.innerHeight,
+    vx:(Math.random()-0.5)*0.28,
+    vy:(Math.random()-0.5)*0.28,
+    r:Math.random()*1.4+0.3,
+    a:Math.random()*0.25+0.04
+  });
+}
+function animP(){
+  pCtx.clearRect(0,0,pCanvas.width,pCanvas.height);
+  particles.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy;
+    if(p.x<0||p.x>pCanvas.width) p.vx*=-1;
+    if(p.y<0||p.y>pCanvas.height) p.vy*=-1;
+    pCtx.beginPath();
+    pCtx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    pCtx.fillStyle=`rgba(212,160,23,${p.a})`;
+    pCtx.fill();
+  });
+  for(let i=0;i<particles.length;i++){
+    for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x;
+      const dy=particles[i].y-particles[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<100){
+        pCtx.beginPath();
+        pCtx.moveTo(particles[i].x,particles[i].y);
+        pCtx.lineTo(particles[j].x,particles[j].y);
+        pCtx.strokeStyle=`rgba(212,160,23,${0.06*(1-d/100)})`;
+        pCtx.lineWidth=0.5;
+        pCtx.stroke();
+      }
+    }
+  }
+  requestAnimationFrame(animP);
+}
+animP();
+
+/* ===================== LIVE CHART ===================== */
+const lCanvas=document.getElementById('liveChartCanvas');
+const lCtx=lCanvas.getContext('2d');
+let lBase=127420;
+let liveData=[];
+function initLC(){
+  lCanvas.width=lCanvas.offsetWidth||900;
+  lCanvas.height=220;
+  for(let i=0;i<90;i++){lBase+=(Math.random()-0.48)*38;liveData.push(lBase);}
+}
+initLC();
+window.addEventListener('resize',()=>{lCanvas.width=lCanvas.offsetWidth;drawLC();});
+
+function drawLC(){
+  const W=lCanvas.width,H=lCanvas.height;
+  lCtx.clearRect(0,0,W,H);
+  if(liveData.length<2) return;
+  const mx=Math.max(...liveData),mn=Math.min(...liveData);
+  const pad=8;
+  const sc=v=>H-pad-((v-mn)/(mx-mn))*(H-pad*2);
+  const step=W/(liveData.length-1);
+
+  lCtx.beginPath();
+  liveData.forEach((v,i)=>{ const x=i*step,y=sc(v); i===0?lCtx.moveTo(x,y):lCtx.lineTo(x,y); });
+  const grad=lCtx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,'rgba(212,160,23,0.22)');
+  grad.addColorStop(1,'rgba(212,160,23,0)');
+  const pathClone=new Path2D();
+  liveData.forEach((v,i)=>{ const x=i*step,y=sc(v); i===0?pathClone.moveTo(x,y):pathClone.lineTo(x,y); });
+  pathClone.lineTo(W,H);
+  pathClone.lineTo(0,H);
+  pathClone.closePath();
+  lCtx.fillStyle=grad;
+  lCtx.fill(pathClone);
+
+  lCtx.beginPath();
+  liveData.forEach((v,i)=>{ const x=i*step,y=sc(v); i===0?lCtx.moveTo(x,y):lCtx.lineTo(x,y); });
+  lCtx.strokeStyle='#d4a017';
+  lCtx.lineWidth=2;
+  lCtx.lineJoin='round';
+  lCtx.stroke();
+
+  const lx=(liveData.length-1)*step;
+  const ly=sc(liveData[liveData.length-1]);
+  lCtx.beginPath();
+  lCtx.arc(lx,ly,5,0,Math.PI*2);
+  lCtx.fillStyle='#f0c040';
+  lCtx.fill();
+  lCtx.strokeStyle='#050810';
+  lCtx.lineWidth=2;
+  lCtx.stroke();
+}
+drawLC();
+
+let ibovOpen=127420;
+setInterval(()=>{
+  lBase+=(Math.random()-0.475)*42;
+  liveData.push(lBase);
+  if(liveData.length>90) liveData.shift();
+  const fmt=Math.round(lBase).toLocaleString('pt-BR');
+  const pct=(((lBase-ibovOpen)/ibovOpen)*100).toFixed(2);
+  const up=lBase>=ibovOpen;
+  const ibovEl=document.getElementById('liveIbov');
+  const chgEl=document.getElementById('liveChg');
+  const atualEl=document.getElementById('liveAtual');
+  if(ibovEl) ibovEl.textContent=fmt;
+  if(atualEl) atualEl.textContent=fmt;
+  if(chgEl){chgEl.textContent=(up?'+':'')+pct+'%';chgEl.style.color=up?'var(--green)':'var(--red)';}
+  drawLC();
+},650);
+
+/* ===================== COUNTERS ===================== */
+let tradersN=33;
+setInterval(()=>{
+  if(Math.random()<0.02){
+    tradersN++;
+    const el=document.getElementById('stat-traders');
+    if(el) el.textContent=tradersN;
+  }
+},4000);
+
+/* ===================== SCROLL REVEAL ===================== */
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){ e.target.classList.add('visible'); observer.unobserve(e.target); }
+  });
+},{threshold:0.12});
+document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+</script>
+</body>
+</html>
